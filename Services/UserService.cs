@@ -10,6 +10,9 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
 using Microsoft.Extensions.Configuration;
+using MimeKit;
+using System.Net.Mail;
+using System.Net;
 
 namespace ToDoTasksBackend.Services
 {
@@ -41,6 +44,8 @@ namespace ToDoTasksBackend.Services
             await _context.UserMaster.AddAsync(user);
 
             await _context.SaveChangesAsync();
+
+            SendWelcomeEmail("daksh-app-user@outlook.com", "Test User");
 
             return user.UserId;
         }
@@ -109,6 +114,34 @@ namespace ToDoTasksBackend.Services
             var jwt = new JwtSecurityTokenHandler();
 
             return jwt.WriteToken(token);
+        }
+
+        public void SendWelcomeEmail(string recipientEmail, string recipientName)
+        {
+            var fromAddress = new MailAddress("daksh-app-user@outlook.com", "Your Own Task Manager");
+            var toAddress = new MailAddress(recipientEmail, recipientName);
+            const string fromPassword = "secureGEN@123";
+            const string subject = "Welcome to Our App!";
+            string body = $"Hi {recipientName},\n\nWelcome to our platform! We're excited to have you on board.\n\nBest regards,\nThe Team";
+
+            var smtp = new SmtpClient
+            {
+                Host = "smtp-mail.outlook.com",
+                Port = 587,
+                EnableSsl = true,
+                DeliveryMethod = SmtpDeliveryMethod.Network,
+                UseDefaultCredentials = false,
+                Credentials = new NetworkCredential(fromAddress.Address, fromPassword)
+            };
+
+            using (var message = new MailMessage(fromAddress, toAddress)
+            {
+                Subject = subject,
+                Body = body
+            })
+            {
+                smtp.Send(message);
+            }
         }
     }
 }
